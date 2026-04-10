@@ -11,9 +11,6 @@ import 'native_helper.dart';
 class EncryptionKey {
   EncryptionKey._(this._ptr);
 
-  final Pointer<ffi.UplinkEncryptionKey> _ptr;
-  bool _disposed = false;
-
   /// Derives an encryption key from a passphrase and salt.
   factory EncryptionKey.derive(String passphrase, Uint8List salt) {
     final nativePassphrase = toNativeUtf8(passphrase);
@@ -38,6 +35,9 @@ class EncryptionKey {
       calloc.free(nativeSalt);
     }
   }
+
+  final Pointer<ffi.UplinkEncryptionKey> _ptr;
+  bool _disposed = false;
 
   /// The raw native pointer. Used internally.
   Pointer<ffi.UplinkEncryptionKey> get nativePtr {

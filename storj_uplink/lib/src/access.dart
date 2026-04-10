@@ -15,15 +15,6 @@ import 'config.dart';
 class Access {
   Access._(this._ptr);
 
-  final Pointer<ffi.UplinkAccess> _ptr;
-  bool _disposed = false;
-
-  void _ensureNotDisposed() {
-    if (_disposed) {
-      throw StateError('Access has been disposed');
-    }
-  }
-
   /// Parses an access grant string (previously serialized with [serialize]).
   factory Access.parse(String accessString) {
     final nativeStr = toNativeUtf8(accessString);
@@ -40,6 +31,15 @@ class Access {
       return access;
     } finally {
       malloc.free(nativeStr);
+    }
+  }
+
+  final Pointer<ffi.UplinkAccess> _ptr;
+  bool _disposed = false;
+
+  void _ensureNotDisposed() {
+    if (_disposed) {
+      throw StateError('Access has been disposed');
     }
   }
 

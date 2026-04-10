@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  analyze:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: storj_uplink
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - run: flutter pub get
+
+      - run: dart analyze --fatal-infos
+
+      - run: flutter test
+
+  build-native:
+    name: Build Native Library (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Clone and build uplink-c
+        run: |
+          git clone --depth 1 https://github.com/storj/uplink-c.git /tmp/uplink-c
+          cd /tmp/uplink-c
+          make build
+          cp .build/uplink/libuplink.so $GITHUB_WORKSPACE/storj_uplink/linux/lib/libuplink.so
+          mkdir -p $GITHUB_WORKSPACE/storj_uplink/example/linux/lib
+          cp .build/uplink/libuplink.so $GITHUB_WORKSPACE/storj_uplink/example/linux/lib/libuplink.so
+
+      - name: Upload native library
+        uses: actions/upload-artifact@v4
+        with:
+          name: libuplink-linux-x64
+          path: storj_uplink/linux/lib/libuplink.so
+
+  integration-test:
+    name: Integration Test (Linux)
+    runs-on: ubuntu-latest
+    needs: build-native
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    env:
+      STORJ_ACCESS_GRANT: ${{ secrets.STORJ_ACCESS_GRANT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: libuplink-linux-x64
+          path: storj_uplink/linux/lib/
+
+      - name: Run integration tests
+        if: env.STORJ_ACCESS_GRANT != ''
+        working-directory: storj_uplink
+        run: |
+          export LD_LIBRARY_PATH=$PWD/linux/lib:$LD_LIBRARY_PATH
+          flutter test test/integration_test.dart

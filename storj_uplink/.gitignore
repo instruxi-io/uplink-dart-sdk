@@ -1,0 +1,25 @@
+.dart_tool/
+.packages
+build/
+pubspec.lock
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Native libraries (users must provide their own builds)
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+*.framework/
+
+# Coverage
+coverage/

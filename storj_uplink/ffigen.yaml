@@ -1,0 +1,16 @@
+# Run with: dart run ffigen
+# This config is provided for reference. The actual bindings in this package
+# are hand-written for better ergonomics and type safety.
+
+ffigen:
+  name: UplinkBindingsGenerated
+  description: Auto-generated FFI bindings for uplink-c
+  output: lib/src/ffi/generated_bindings.dart
+  headers:
+    entry-points:
+      - src/uplink_definitions.h
+  compiler-opts:
+    - -Isrc
+  preamble: |
+    // Auto-generated - do not edit manually.
+    // ignore_for_file: type=lint

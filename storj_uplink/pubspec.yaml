@@ -3,9 +3,9 @@ description: >-
   Flutter FFI bindings for the Storj uplink-c library. Provides idiomatic Dart
   access to Storj's decentralized cloud storage network.
 version: 0.1.0
-homepage: https://github.com/storj/uplink-flutter
-repository: https://github.com/storj/uplink-flutter
-issue_tracker: https://github.com/storj/uplink-flutter/issues
+homepage: https://github.com/instruxi-io/uplink-dart-sdk
+repository: https://github.com/instruxi-io/uplink-dart-sdk
+issue_tracker: https://github.com/instruxi-io/uplink-dart-sdk/issues
 
 environment:
   sdk: ^3.7.0

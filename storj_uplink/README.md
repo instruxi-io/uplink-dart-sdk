@@ -60,7 +60,7 @@ Add `storj_uplink` to your `pubspec.yaml`:
 dependencies:
   storj_uplink:
     git:
-      url: https://github.com/austpryb/uplink-dart-sdk.git
+      url: https://github.com/instruxi-io/uplink-dart-sdk.git
       path: storj_uplink
 ```
 

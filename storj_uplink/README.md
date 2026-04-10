@@ -17,99 +17,271 @@ Flutter FFI bindings for the [Storj uplink-c](https://github.com/storj/uplink-c)
 - Strong error mapping from C error codes to typed Dart exceptions
 - Platform support: Android, iOS, macOS, Linux, Windows
 
-## Prerequisites
+## Getting Started
 
-This package requires the pre-built `uplink-c` native library for your target platform(s). Build it from the [uplink-c repository](https://github.com/storj/uplink-c):
+### 1. Get a Storj Account
+
+Sign up at [storj.io](https://www.storj.io/) and create an access grant from the satellite console. You'll need either:
+- A **serialized access grant** string, or
+- A **satellite address**, **API key**, and **encryption passphrase**
+
+### 2. Build the Native Library
+
+This package requires the pre-built `uplink-c` native library for your target platform. You must have **Go 1.18+** installed.
 
 ```bash
-# Clone the repository
 git clone https://github.com/storj/uplink-c.git
 cd uplink-c
-
-# Build (requires Go 1.18+)
 make build
-
-# The library will be in .build/
-# - Linux: .build/uplink/libuplink.so
-# - macOS: .build/uplink/libuplink.dylib
-# - Windows: .build/uplink/uplink.dll
 ```
 
-### Platform setup
+The compiled library will be in `.build/uplink/`:
+- **Linux:** `libuplink.so`
+- **macOS:** `libuplink.dylib`
+- **Windows:** `uplink.dll`
 
-**Android:** Place `.so` files in `android/src/main/jniLibs/<abi>/libuplink.so` for each ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`).
+### 3. Install the Native Library
 
-**iOS/macOS:** Build an `uplink.xcframework` and place it in `ios/Frameworks/` or `macos/Frameworks/`.
+Place the compiled library where the plugin can find it:
 
-**Linux:** Place `libuplink.so` in `linux/lib/` or install system-wide.
+| Platform | Location | Notes |
+|----------|----------|-------|
+| **Linux** | `linux/lib/libuplink.so` or install to `/usr/lib/` | Ensure `LD_LIBRARY_PATH` includes the directory |
+| **macOS** | `macos/Frameworks/` | Build as `uplink.xcframework` for best results |
+| **Windows** | `windows/lib/uplink.dll` | Must be in the DLL search path |
+| **Android** | `android/src/main/jniLibs/<abi>/libuplink.so` | Build for each ABI: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86` |
+| **iOS** | `ios/Frameworks/` | Build as `uplink.xcframework` |
 
-**Windows:** Place `uplink.dll` in `windows/lib/`.
+### 4. Add the Dependency
 
-## Installation
+Add `storj_uplink` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
   storj_uplink:
     git:
-      url: https://github.com/storj/uplink-flutter.git
+      url: https://github.com/austpryb/uplink-dart-sdk.git
       path: storj_uplink
 ```
 
-## Quick start
+Then run:
+
+```bash
+flutter pub get
+```
+
+### 5. Import and Use
+
+```dart
+import 'package:storj_uplink/storj_uplink.dart';
+```
+
+## Usage
+
+### Parse an Access Grant and Open a Project
 
 ```dart
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:storj_uplink/storj_uplink.dart';
 
 void main() {
-  // Parse an access grant (get one from the Storj satellite console)
   final access = Uplink.parseAccess('your-serialized-access-grant');
-
-  // Or request one programmatically
-  // final access = Uplink.requestAccess(
-  //   satelliteAddress: 'us1.storj.io:7777',
-  //   apiKey: 'your-api-key',
-  //   passphrase: 'your-encryption-passphrase',
-  // );
-
-  // Open a project
   final project = access.openProject();
 
   try {
-    // Create a bucket
-    project.ensureBucket('my-bucket');
-
-    // Upload data
-    final data = utf8.encode('Hello, Storj!');
-    final upload = project.uploadObject('my-bucket', 'greeting.txt');
-    upload.writeAll(Uint8List.fromList(data));
-    upload.commit();
-
-    // Download data
-    final download = project.downloadObject('my-bucket', 'greeting.txt');
-    final bytes = download.readAll();
-    download.close();
-    print(utf8.decode(bytes)); // Hello, Storj!
-
-    // List objects
-    final objects = project.listObjects('my-bucket',
-      options: ListObjectsOptions(recursive: true),
-    );
-    for (final obj in objects) {
-      print('${obj.key} (${obj.system.contentLength} bytes)');
-    }
-
-    // List buckets
-    final buckets = project.listBuckets();
-    for (final bucket in buckets) {
-      print(bucket.name);
-    }
+    // ... use the project
   } finally {
     project.close();
     access.dispose();
   }
 }
 ```
+
+Or request access programmatically:
+
+```dart
+final access = Uplink.requestAccess(
+  satelliteAddress: 'us1.storj.io:7777',
+  apiKey: 'your-api-key',
+  passphrase: 'your-encryption-passphrase',
+);
+```
+
+### Create a Bucket
+
+```dart
+project.ensureBucket('my-bucket');
+```
+
+### Upload a File
+
+```dart
+// Simple one-shot upload
+final data = utf8.encode('Hello, Storj!');
+project.uploadBytes('my-bucket', 'greeting.txt', Uint8List.fromList(data));
+
+// Streaming upload with chunked writes
+final upload = project.uploadObject('my-bucket', 'large-file.bin');
+upload.write(chunk1);
+upload.write(chunk2);
+upload.setCustomMetadata({'content-type': 'application/octet-stream'});
+upload.commit();
+```
+
+### Download a File
+
+```dart
+// Simple one-shot download
+final bytes = project.downloadBytes('my-bucket', 'greeting.txt');
+print(utf8.decode(bytes));
+
+// Streaming download
+final download = project.downloadObject('my-bucket', 'large-file.bin');
+final stream = download.asStream();
+await for (final chunk in stream) {
+  // process chunk
+}
+download.close();
+```
+
+### List Buckets and Objects
+
+```dart
+// List all buckets
+final buckets = project.listBuckets();
+for (final bucket in buckets) {
+  print(bucket.name);
+}
+
+// List objects in a bucket
+final objects = project.listObjects('my-bucket',
+  options: ListObjectsOptions(recursive: true),
+);
+for (final obj in objects) {
+  print('${obj.key} (${obj.system.contentLength} bytes)');
+}
+```
+
+### Copy and Move Objects
+
+```dart
+project.copyObject('src-bucket', 'file.txt', 'dst-bucket', 'file-copy.txt');
+project.moveObject('src-bucket', 'old-name.txt', 'src-bucket', 'new-name.txt');
+```
+
+### Delete Buckets and Objects
+
+```dart
+project.deleteObject('my-bucket', 'greeting.txt');
+project.deleteBucket('my-bucket');           // bucket must be empty
+project.deleteBucketWithObjects('my-bucket'); // deletes everything inside
+```
+
+### Multipart Upload (Large Files)
+
+```dart
+final info = project.beginUpload('my-bucket', 'large-file.zip');
+
+final part1 = project.uploadPart('my-bucket', 'large-file.zip', info.uploadId, 1);
+part1.write(chunk1);
+part1.commit();
+
+final part2 = project.uploadPart('my-bucket', 'large-file.zip', info.uploadId, 2);
+part2.write(chunk2);
+part2.commit();
+
+project.commitUpload('my-bucket', 'large-file.zip', info.uploadId);
+```
+
+### Access Sharing
+
+Create restricted access grants with fine-grained permissions:
+
+```dart
+// Read-only access to a specific prefix
+final sharedAccess = access.share(
+  Permission.readOnly(),
+  [SharePrefix(bucket: 'photos', prefix: '2024/')],
+);
+
+// Serialize and share with another user
+final token = sharedAccess.serialize();
+print(token);
+sharedAccess.dispose();
+```
+
+### Edge Services (S3 Gateway)
+
+Generate S3-compatible credentials:
+
+```dart
+final credentials = Edge.registerAccess(
+  EdgeConfig(authServiceAddress: 'auth.us1.storjshare.io:7777'),
+  access,
+  isPublic: true,
+);
+
+print('Access Key: ${credentials.accessKeyId}');
+print('Secret Key: ${credentials.secretKey}');
+print('Endpoint:   ${credentials.endpoint}');
+```
+
+### Resource Helpers
+
+Use `withProject` / `withAccess` for automatic cleanup:
+
+```dart
+final result = withAccess('your-access-grant', (access) {
+  return withProject(access, (project) {
+    return project.listBuckets().map((b) => b.name).toList();
+  });
+});
+```
+
+Async variants are also available:
+
+```dart
+final result = await withAccessAsync('your-access-grant', (access) async {
+  return await withProjectAsync(access, (project) async {
+    // async operations
+  });
+});
+```
+
+## Error Handling
+
+All Storj errors are mapped to typed Dart exceptions extending `StorjException`:
+
+```dart
+try {
+  project.statBucket('nonexistent');
+} on BucketNotFoundException catch (e) {
+  print('Bucket not found: ${e.message}');
+} on StorjException catch (e) {
+  print('Storj error ${e.code}: ${e.message}');
+}
+```
+
+Exception hierarchy:
+- `StorjException` (base)
+  - `InternalException`
+  - `CanceledException`
+  - `InvalidHandleException`
+  - `TooManyRequestsException`
+  - `BandwidthLimitExceededException`
+  - `StorageLimitExceededException`
+  - `SegmentsLimitExceededException`
+  - `PermissionDeniedException`
+  - `BucketNameInvalidException`
+  - `BucketAlreadyExistsException`
+  - `BucketNotEmptyException`
+  - `BucketNotFoundException`
+  - `ObjectKeyInvalidException`
+  - `ObjectNotFoundException`
+  - `UploadDoneException`
+  - `EdgeAuthDialFailedException`
+  - `EdgeRegisterAccessFailedException`
 
 ## API Reference
 
@@ -180,67 +352,59 @@ void main() {
 | `download.info` | Get object info |
 | `download.close()` | Close the download |
 
-## Error handling
+## Running the Example App
 
-All Storj errors are mapped to typed Dart exceptions extending `StorjException`:
-
-```dart
-try {
-  project.statBucket('nonexistent');
-} on BucketNotFoundException catch (e) {
-  print('Bucket not found: ${e.message}');
-} on StorjException catch (e) {
-  print('Storj error ${e.code}: ${e.message}');
-}
+```bash
+cd storj_uplink/example
+flutter pub get
+flutter run -d linux   # or macos, windows, etc.
 ```
 
-Exception hierarchy:
-- `StorjException` (base)
-  - `InternalException`
-  - `CanceledException`
-  - `InvalidHandleException`
-  - `TooManyRequestsException`
-  - `BandwidthLimitExceededException`
-  - `StorageLimitExceededException`
-  - `SegmentsLimitExceededException`
-  - `PermissionDeniedException`
-  - `BucketNameInvalidException`
-  - `BucketAlreadyExistsException`
-  - `BucketNotEmptyException`
-  - `BucketNotFoundException`
-  - `ObjectKeyInvalidException`
-  - `ObjectNotFoundException`
-  - `UploadDoneException`
-  - `EdgeAuthDialFailedException`
-  - `EdgeRegisterAccessFailedException`
+The example app provides a file browser UI where you can enter your access grant, browse buckets, upload/download files, and view object details.
 
-## Access sharing
+## Project Structure
 
-```dart
-// Create a read-only access grant restricted to a specific bucket and prefix
-final sharedAccess = access.share(
-  Permission.readOnly(),
-  [SharePrefix(bucket: 'photos', prefix: '2024/')],
-);
-
-// Serialize and share with another user
-final token = sharedAccess.serialize();
-sharedAccess.dispose();
+```
+storj_uplink/
+  lib/
+    storj_uplink.dart          # Public API exports
+    src/
+      uplink.dart              # Uplink entry point
+      access.dart              # Access grant management
+      project.dart             # Project handle
+      project_buckets.dart     # Bucket operations
+      project_objects.dart     # Object operations
+      project_transfer.dart    # Upload/download helpers
+      project_multipart.dart   # Multipart upload
+      upload.dart              # Upload handle
+      download.dart            # Download handle
+      bucket.dart              # Bucket model
+      object.dart              # Object model + list options
+      permission.dart          # Permissions and share prefixes
+      encryption.dart          # Encryption key derivation
+      edge.dart                # Edge/S3 gateway credentials
+      config.dart              # Uplink configuration
+      metadata.dart            # System and custom metadata
+      exceptions.dart          # Typed exception hierarchy
+      resource_helpers.dart    # withAccess / withProject helpers
+      ffi/                     # Low-level FFI bindings and types
+  example/                     # Flutter example app
+  android/                     # Android platform plugin
+  ios/                         # iOS platform plugin
+  macos/                       # macOS platform plugin
+  linux/                       # Linux platform plugin
+  windows/                     # Windows platform plugin
 ```
 
-## Edge services (S3 gateway)
+## Contributing
 
-```dart
-final credentials = Edge.registerAccess(
-  EdgeConfig(authServiceAddress: 'auth.us1.storjshare.io:7777'),
-  access,
-  isPublic: true,
-);
-
-print('Access Key: ${credentials.accessKeyId}');
-print('Secret Key: ${credentials.secretKey}');
-print('Endpoint: ${credentials.endpoint}');
-```
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/my-feature`)
+3. Make your changes
+4. Run the analyzer: `dart analyze`
+5. Run tests: `flutter test`
+6. Commit and push
+7. Open a pull request
 
 ## License
 

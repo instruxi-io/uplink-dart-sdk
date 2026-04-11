@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
@@ -21,9 +22,9 @@ class NativeMetadata {
       final valueStr = toNativeUtf8(entries[i].value);
       _allocated.addAll([keyStr, valueStr]);
       _nativeEntries[i].key = keyStr;
-      _nativeEntries[i].key_length = entries[i].key.length;
+      _nativeEntries[i].key_length = utf8.encode(entries[i].key).length;
       _nativeEntries[i].value = valueStr;
-      _nativeEntries[i].value_length = entries[i].value.length;
+      _nativeEntries[i].value_length = utf8.encode(entries[i].value).length;
     }
 
     _nativeCustom = calloc<ffi.UplinkCustomMetadata>();

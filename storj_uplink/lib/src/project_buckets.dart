@@ -5,6 +5,7 @@ import 'package:ffi/ffi.dart';
 import 'ffi/result_helpers.dart';
 import 'ffi/types.dart' as ffi;
 import 'bucket.dart';
+import 'exceptions.dart';
 import 'native_helper.dart';
 import 'project.dart';
 
@@ -110,9 +111,18 @@ extension ProjectBuckets on Project {
         nativeBindings.uplink_free_bucket(nativeBucket);
       }
 
-      final err = nativeBindings.uplink_bucket_iterator_err(iter);
+      final errPtr = nativeBindings.uplink_bucket_iterator_err(iter);
+      // Read error fields BEFORE freeing the iterator, which owns the error.
+      int? errCode;
+      String? errMessage;
+      if (errPtr != nullptr) {
+        errCode = errPtr.ref.code;
+        errMessage = errPtr.ref.message.toDartString();
+      }
       nativeBindings.uplink_free_bucket_iterator(iter);
-      checkError(err);
+      if (errCode != null) {
+        throw createStorjException(errCode, errMessage!);
+      }
 
       return buckets;
     } finally {

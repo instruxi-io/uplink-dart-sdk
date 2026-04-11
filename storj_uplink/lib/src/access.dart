@@ -26,9 +26,7 @@ class Access {
         nativeBindings.uplink_free_access_result(result);
         throw createStorjException(code, message);
       }
-      final access = Access._(result.access);
-      nativeBindings.uplink_free_error(result.error);
-      return access;
+      return Access._(result.access);
     } finally {
       malloc.free(nativeStr);
     }
@@ -147,9 +145,13 @@ class Access {
     nativePerm.ref.allow_list = permission.allowList;
     nativePerm.ref.allow_delete = permission.allowDelete;
     nativePerm.ref.not_before =
-        permission.notBefore?.millisecondsSinceEpoch ?? 0;
+        permission.notBefore != null
+            ? permission.notBefore!.millisecondsSinceEpoch ~/ 1000
+            : 0;
     nativePerm.ref.not_after =
-        permission.notAfter?.millisecondsSinceEpoch ?? 0;
+        permission.notAfter != null
+            ? permission.notAfter!.millisecondsSinceEpoch ~/ 1000
+            : 0;
 
     final nativePrefixes = calloc<ffi.UplinkSharePrefix>(prefixes.length);
     final allocatedStrings = <Pointer<Utf8>>[];

@@ -5,6 +5,7 @@ import 'package:ffi/ffi.dart';
 import 'ffi/metadata_helpers.dart';
 import 'ffi/result_helpers.dart';
 import 'ffi/types.dart' as ffi;
+import 'exceptions.dart';
 import 'metadata.dart';
 import 'native_helper.dart';
 import 'object.dart';
@@ -119,9 +120,18 @@ extension ProjectObjects on Project {
         nativeBindings.uplink_free_object(nativeObj);
       }
 
-      final err = nativeBindings.uplink_object_iterator_err(iter);
+      final errPtr = nativeBindings.uplink_object_iterator_err(iter);
+      // Read error fields BEFORE freeing the iterator, which owns the error.
+      int? errCode;
+      String? errMessage;
+      if (errPtr != nullptr) {
+        errCode = errPtr.ref.code;
+        errMessage = errPtr.ref.message.toDartString();
+      }
       nativeBindings.uplink_free_object_iterator(iter);
-      checkError(err);
+      if (errCode != null) {
+        throw createStorjException(errCode, errMessage!);
+      }
 
       return objects;
     } finally {

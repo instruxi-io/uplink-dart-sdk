@@ -63,6 +63,9 @@ class Upload {
     while (offset < data.length) {
       final chunk = Uint8List.sublistView(data, offset);
       final written = write(chunk);
+      if (written == 0) {
+        throw StorjException(0, 'Upload write returned 0 bytes');
+      }
       offset += written;
     }
   }
@@ -84,6 +87,7 @@ class Upload {
 
   /// Returns information about the upload.
   StorjObject get info {
+    _ensureActive();
     final result = nativeBindings.uplink_upload_info(_ptr);
     final ptr = checkObjectResult(result);
     final obj = objectFromNative(ptr);

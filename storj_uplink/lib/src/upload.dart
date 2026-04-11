@@ -86,8 +86,10 @@ class Upload {
   }
 
   /// Returns information about the upload.
+  ///
+  /// Can be called after [commit] to get the committed object info.
   StorjObject get info {
-    _ensureActive();
+    if (_aborted) throw StateError('Upload already aborted');
     final result = nativeBindings.uplink_upload_info(_ptr);
     final ptr = checkObjectResult(result);
     final obj = objectFromNative(ptr);

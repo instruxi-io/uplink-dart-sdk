@@ -114,11 +114,17 @@ class Download {
   }
 
   /// Closes the download and releases native resources.
+  ///
+  /// If the underlying close fails, the download is still marked closed
+  /// to avoid double-close attempts on the native handle.
   void close() {
     if (_closed) return;
     _closed = true;
-    final err = nativeBindings.uplink_close_download(_ptr);
-    checkError(err);
+    final errPtr = nativeBindings.uplink_close_download(_ptr);
+    // Always swallow close errors — the handle is consumed regardless.
+    if (errPtr != nullptr) {
+      nativeBindings.uplink_free_error(errPtr);
+    }
   }
 }
 

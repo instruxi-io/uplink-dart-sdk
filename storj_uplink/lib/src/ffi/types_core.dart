@@ -1,62 +1,23 @@
-// ignore_for_file: non_constant_identifier_names, camel_case_types, unused_field
+// ignore_for_file: non_constant_identifier_names, camel_case_types
 
 import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
 
 // ---------------------------------------------------------------------------
-// Handle types
+// Handle types — opaque C types, only ever used behind pointers.
 // ---------------------------------------------------------------------------
 
-final class UplinkAccess extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkProject extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkDownload extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkUpload extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkEncryptionKey extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkPartUpload extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkObjectIterator extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkBucketIterator extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkUploadIterator extends Struct {
-  @IntPtr()
-  external int _handle;
-}
-
-final class UplinkPartIterator extends Struct {
-  @IntPtr()
-  external int _handle;
-}
+final class UplinkAccess extends Opaque {}
+final class UplinkProject extends Opaque {}
+final class UplinkDownload extends Opaque {}
+final class UplinkUpload extends Opaque {}
+final class UplinkEncryptionKey extends Opaque {}
+final class UplinkPartUpload extends Opaque {}
+final class UplinkObjectIterator extends Opaque {}
+final class UplinkBucketIterator extends Opaque {}
+final class UplinkUploadIterator extends Opaque {}
+final class UplinkPartIterator extends Opaque {}
 
 // ---------------------------------------------------------------------------
 // Config structs

@@ -258,8 +258,13 @@ class StorjService extends ChangeNotifier {
     final data = utf8.encode(content);
     try {
       final upload = _project!.uploadObject(currentBucket!, key);
-      upload.writeAll(Uint8List.fromList(data));
-      upload.commit();
+      try {
+        upload.writeAll(Uint8List.fromList(data));
+        upload.commit();
+      } catch (_) {
+        try { upload.abort(); } catch (_) {}
+        rethrow;
+      }
       log('Uploaded "$key" (${data.length} bytes)');
       refreshObjects();
     } on StorjException catch (e) {
@@ -272,8 +277,13 @@ class StorjService extends ChangeNotifier {
     final key = '$currentPrefix$name/.storj_placeholder';
     try {
       final upload = _project!.uploadObject(currentBucket!, key);
-      upload.writeAll(Uint8List(0));
-      upload.commit();
+      try {
+        upload.writeAll(Uint8List(0));
+        upload.commit();
+      } catch (_) {
+        try { upload.abort(); } catch (_) {}
+        rethrow;
+      }
       log('Folder "$name/" created');
       refreshObjects();
     } on StorjException catch (e) {
@@ -285,10 +295,13 @@ class StorjService extends ChangeNotifier {
     if (currentBucket == null || obj.isPrefix) return null;
     try {
       final download = _project!.downloadObject(currentBucket!, obj.key);
-      final data = download.readAll();
-      download.close();
-      log('Downloaded "${obj.key}" (${data.length} bytes)');
-      return data;
+      try {
+        final data = download.readAll();
+        log('Downloaded "${obj.key}" (${data.length} bytes)');
+        return data;
+      } finally {
+        download.close();
+      }
     } on StorjException catch (e) {
       log('ERROR downloading: ${e.message}');
       return null;
